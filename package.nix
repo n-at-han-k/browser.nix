@@ -45,7 +45,18 @@ writeShellApplication {
     mkdir -p "$profile/NativeMessagingHosts" "$profile/External Extensions"
     ln -sfn ${hostManifest} "$profile/NativeMessagingHosts/${hostName}.json"
     ln -sfn ${open-browser-use} "$profile/External Extensions/${extensionId}.json"
-    exec chromium --user-data-dir="$profile" "$@"
+
+    # COLOR_SCHEME=dark (default) or light: the browser's own UI and what pages see
+    # as prefers-color-scheme. Light is Chromium's default when it has no desktop
+    # theme to follow, as in the container.
+    scheme=()
+    case "''${COLOR_SCHEME:-dark}" in
+      dark) scheme=(--force-dark-mode) ;;
+      light) ;;
+      *) echo "COLOR_SCHEME must be dark or light, not '$COLOR_SCHEME'" >&2; exit 64 ;;
+    esac
+
+    exec chromium --user-data-dir="$profile" "''${scheme[@]}" "$@"
   '';
   passthru = { inherit open-browser-use open-browser-use-cli hostManifest; };
 }

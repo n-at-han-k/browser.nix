@@ -27,6 +27,9 @@ docker run -d --name browser --user "$(id -u):$(id -g)" \
 docker run -d --name browser ghcr.io/n-at-han-k/browser.nix:latest --headless=new
 ```
 
+It runs in dark mode. For light mode, add `-e COLOR_SCHEME=light`. The scheme applies
+to the browser's own UI and is what pages see as `prefers-color-scheme`.
+
 ## Control
 
 ```sh
