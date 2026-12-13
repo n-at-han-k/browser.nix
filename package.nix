@@ -1,0 +1,39 @@
+# Chromium on its own profile, with open-browser-use installed from the Web Store
+# (External Extensions) and its Go native host registered (NativeMessagingHosts).
+{
+  lib,
+  writeShellApplication,
+  writeText,
+  chromium,
+  open-browser-use,
+  extensionId ? "bgjoihaepiejlfjinojjfgokghnodnhd",
+}:
+let
+  hostName = "com.ifuryst.open_browser_use.extension";
+
+  hostManifest = writeText "${hostName}.json" (
+    builtins.toJSON {
+      name = hostName;
+      description = "open-browser-use native host";
+      type = "stdio";
+      path = lib.getExe open-browser-use;
+      allowed_origins = [ "chrome-extension://${extensionId}/" ];
+    }
+  );
+
+  externalExtension = writeText "${extensionId}.json" (
+    builtins.toJSON { external_update_url = "https://clients2.google.com/service/update2/crx"; }
+  );
+in
+writeShellApplication {
+  name = "browser";
+  runtimeInputs = [ chromium ];
+  text = ''
+    profile="''${BROWSER_PROFILE:-''${XDG_STATE_HOME:-$HOME/.local/state}/browser.nix}"
+    mkdir -p "$profile/NativeMessagingHosts" "$profile/External Extensions"
+    ln -sfn ${hostManifest} "$profile/NativeMessagingHosts/${hostName}.json"
+    ln -sfn ${externalExtension} "$profile/External Extensions/${extensionId}.json"
+    exec chromium --user-data-dir="$profile" "$@"
+  '';
+  passthru = { inherit open-browser-use hostManifest; };
+}
