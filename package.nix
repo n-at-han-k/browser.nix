@@ -1,15 +1,27 @@
 # Chromium on its own profile, with open-browser-use installed from the Web Store
 # (External Extensions) and its Go native host registered (NativeMessagingHosts).
+# Chrome starts the host with the extension origin as its argument; it serves the
+# SDK socket in /tmp/open-browser-use.
 {
   lib,
+  buildGoModule,
   writeShellApplication,
   writeText,
   chromium,
-  open-browser-use,
+  src,
   extensionId ? "bgjoihaepiejlfjinojjfgokghnodnhd",
 }:
 let
   hostName = "com.ifuryst.open_browser_use.extension";
+
+  open-browser-use = buildGoModule {
+    pname = "open-browser-use";
+    version = "0-unstable-97ca258";
+    inherit src;
+    subPackages = [ "cmd/open-browser-use" ];
+    vendorHash = "sha256-ZpEFBaovKaOJMAgMiPljs0S9EsXwJ7ijn8x8hKUD7QI=";
+    meta.mainProgram = "open-browser-use";
+  };
 
   hostManifest = writeText "${hostName}.json" (
     builtins.toJSON {
