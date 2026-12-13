@@ -120,6 +120,9 @@
             # nix sets permissions on its per-user dirs on every start, which only their owner
             # can: left out, they are created by whichever uid runs nix first.
             rm -rf nix/var/nix/profiles/per-user nix/var/nix/gcroots/per-user
+            # nix sets permissions on its per-user dirs on every start, which only their owner
+            # can: left out, they are created by whichever uid runs nix first.
+            rm -rf nix/var/nix/profiles/per-user nix/var/nix/gcroots/per-user
           '';
           config = {
             Env = [
