@@ -34,6 +34,9 @@ jobs:
             --format '{{json .Config.Entrypoint}}' | grep -q 'bin/browser'
           docker run --rm --user 1001:100 --entrypoint /sw/bin/bash browser.nix-layered:latest -c \
             'command -v browser open-browser-use nix && touch /tmp/ok'
+          # /bin/sh, /bin/bash and /usr/bin/env, for scripts that hardcode them.
+          docker run --rm --user 1001:100 --entrypoint /bin/sh browser.nix-layered:latest -c \
+            '/bin/bash -c "echo bash ok" && /usr/bin/env true'
 
       - name: Push to GitHub Container Registry
         run: |

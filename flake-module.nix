@@ -135,6 +135,14 @@
               <alias binding="strong"><family>monospace</family><prefer><family>ComicShannsMono Nerd Font Mono</family></prefer></alias>
             </fontconfig>
             EOF
+            # NixOS makes /bin/sh (environment.binsh) and /usr/bin/env (environment.usrbinenv) when
+            # it activates, which this image never does: linked here instead, with /bin/bash beside
+            # them (as ~/infra/clan's shared/bin-shells.nix), so scripts hardcoding those paths run
+            # (pnpm's node_modules/.bin shims are `#!/bin/sh`). Into /sw/bin, the system's own tools.
+            mkdir -p bin usr/bin
+            ln -sfn /sw/bin/sh bin/sh
+            ln -sfn /sw/bin/bash bin/bash
+            ln -sfn /sw/bin/env usr/bin/env
             chmod 0666 etc/passwd etc/group
             chmod 1777 nix/store
             chmod -R a+rwX nix/var
