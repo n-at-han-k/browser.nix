@@ -1,9 +1,26 @@
 { inputs, self, ... }:
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, self', ... }:
     {
       packages.default = pkgs.callPackage ./package.nix { src = inputs.open-browser-use; };
+
+      packages.docker = pkgs.dockerTools.buildImage {
+        name = "browser";
+        tag = "latest";
+        copyToRoot = [
+          self'.packages.default
+          pkgs.bash
+          pkgs.coreutils
+          pkgs.dejavu_fonts
+          pkgs.dockerTools.fakeNss
+        ];
+        extraCommands = "mkdir -m 1777 tmp";
+        config = {
+          Env = [ "HOME=/tmp" ];
+          Cmd = [ (pkgs.lib.getExe self'.packages.default) ];
+        };
+      };
     };
 
   flake.homeManagerModules.default =
