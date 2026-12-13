@@ -30,8 +30,8 @@
     { lib, pkgs, ... }:
     {
       imports = [ ./hm-module.nix ];
-      programs.open-browser-use.package =
+      programs.browser.package =
         lib.mkDefault
-          self.packages.${pkgs.stdenv.hostPlatform.system}.open-browser-use-cli;
+          self.packages.${pkgs.stdenv.hostPlatform.system}.browser;
     };
 }
