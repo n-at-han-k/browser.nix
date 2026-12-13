@@ -20,7 +20,10 @@
         ];
         extraCommands = "mkdir -m 1777 tmp";
         config = {
-          Env = [ "HOME=/tmp" ];
+          Env = [
+            "HOME=/tmp"
+            "FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}"
+          ];
           Cmd = [ (pkgs.lib.getExe self'.packages.browser) ];
         };
       };
