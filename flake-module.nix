@@ -120,6 +120,21 @@
             printf 'root:x:0:0::/root:${shell}\n' > etc/passwd
             printf 'root:x:0:\n' > etc/group
             printf 'passwd: files\ngroup: files\nhosts: files dns\n' > etc/nsswitch.conf
+            # fontsConf includes /etc/fonts/conf.d: fontconfig's standard rules (without them every
+            # family, sans-serif included, falls to whatever font sorts first), plus ComicShannsMono
+            # as the preferred font for every generic family, so it is the browser's UI font too.
+            mkdir -p etc/fonts/conf.d
+            cp -L ${pkgs.fontconfig.out}/etc/fonts/conf.d/*.conf etc/fonts/conf.d/
+            cat > etc/fonts/conf.d/50-comic-shanns-mono.conf <<'EOF'
+            <?xml version="1.0"?>
+            <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+            <fontconfig>
+              <alias binding="strong"><family>sans-serif</family><prefer><family>ComicShannsMono Nerd Font</family></prefer></alias>
+              <alias binding="strong"><family>serif</family><prefer><family>ComicShannsMono Nerd Font</family></prefer></alias>
+              <alias binding="strong"><family>system-ui</family><prefer><family>ComicShannsMono Nerd Font</family></prefer></alias>
+              <alias binding="strong"><family>monospace</family><prefer><family>ComicShannsMono Nerd Font Mono</family></prefer></alias>
+            </fontconfig>
+            EOF
             chmod 0666 etc/passwd etc/group
             chmod 1777 nix/store
             chmod -R a+rwX nix/var
