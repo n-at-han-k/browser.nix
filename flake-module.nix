@@ -1,4 +1,4 @@
-{ inputs, self, ... }:
+{ inputs, ... }:
 {
   perSystem =
     { pkgs, self', ... }:
@@ -24,14 +24,5 @@
           Cmd = [ (pkgs.lib.getExe self'.packages.browser) ];
         };
       };
-    };
-
-  flake.homeManagerModules.default =
-    { lib, pkgs, ... }:
-    {
-      imports = [ ./hm-module.nix ];
-      programs.browser.package =
-        lib.mkDefault
-          self.packages.${pkgs.stdenv.hostPlatform.system}.browser;
     };
 }
