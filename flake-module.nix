@@ -74,24 +74,67 @@
 
       # The NixOS system above as a layered Docker image: its toplevel closure is the rootfs
       # (its /init would boot it, with --privileged for systemd). It runs the browser directly,
-      # as any uid (--user): /tmp is writable by everyone and is the home, and the system's
-      # tools are on PATH (/sw/bin), so compose needs no entrypoint, flags, PATH or tmpfs.
-      packages.nixos = pkgs.dockerTools.buildLayeredImage {
-        name = "browser.nix-layered";
-        tag = "latest";
-        contents = [ nixosSystem.config.system.build.toplevel ];
-        fakeRootCommands = ''
-          mkdir -p tmp
-          chmod 1777 tmp
-        '';
-        config = {
-          Env = [
-            "PATH=/sw/bin"
-            "HOME=/tmp"
-            "FONTCONFIG_FILE=${fontsConf}"
+      # as any uid (--user <uid>:<gid>), the rootless-container pattern:
+      #   - /etc/passwd and /etc/group are real files, writable by everyone, and the entrypoint
+      #     adds the uid it runs as (the system is never activated, so NixOS's own users never
+      #     reach /etc). Tools that look the user up (nix) need the entry.
+      #   - HOME is /tmp, writable by everyone.
+      #   - The Nix store and its database are writable by everyone, so nix works single-user,
+      #     without a daemon, for whichever uid runs it.
+      # The system's tools are on PATH (/sw/bin), so compose needs no entrypoint, flags or PATH.
+      packages.nixos =
+        let
+          shell = "/sw/bin/bash";
+          # Registers the running uid in /etc/passwd (and its gid in /etc/group) when it isn't
+          # there, then starts the browser.
+          addUser = pkgs.writeShellScript "add-user" ''
+            uid=$(/sw/bin/id -u)
+            gid=$(/sw/bin/id -g)
+            if ! /sw/bin/getent passwd "$uid" >/dev/null; then
+              echo "user:x:$uid:$gid::$HOME:${shell}" >> /etc/passwd
+            fi
+            if ! /sw/bin/getent group "$gid" >/dev/null; then
+              echo "user:x:$gid:" >> /etc/group
+            fi
+            exec "$@"
+          '';
+          nsswitch = pkgs.writeTextDir "etc/nsswitch.conf" ''
+            passwd: files
+            group: files
+            shadow: files
+            hosts: files dns
+          '';
+        in
+        pkgs.dockerTools.buildLayeredImage {
+          name = "browser.nix-layered";
+          tag = "latest";
+          contents = [
+            nixosSystem.config.system.build.toplevel
+            nsswitch
           ];
-          Entrypoint = browserEntrypoint;
+          # Registers the image's store paths, so nix knows what the store already holds.
+          includeNixDB = true;
+          # Files in contents are read-only store links, so passwd and group are written here.
+          fakeRootCommands = ''
+            mkdir -p tmp etc nix/store nix/var/nix
+            chmod 1777 tmp
+            printf 'root:x:0:0::/root:${shell}\n' > etc/passwd
+            printf 'root:x:0:\n' > etc/group
+            chmod 0666 etc/passwd etc/group
+            chmod 1777 nix/store
+            chmod -R a+rwX nix/var
+          '';
+          config = {
+            Env = [
+              "PATH=/sw/bin"
+              "HOME=/tmp"
+              "FONTCONFIG_FILE=${fontsConf}"
+              # Single-user nix in a container: no build users, no sandbox (Docker blocks the
+              # namespaces it needs), flakes on.
+              "NIX_CONFIG=experimental-features = nix-command flakes\nsandbox = false\nbuild-users-group ="
+            ];
+            Entrypoint = [ "${addUser}" ] ++ browserEntrypoint;
+          };
         };
-      };
     };
 }
