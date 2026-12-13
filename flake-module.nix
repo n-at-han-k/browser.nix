@@ -17,7 +17,13 @@
         "--no-default-browser-check"
       ];
 
-      fontsConf = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+      fontsConf = pkgs.makeFontsConf {
+        fontDirectories = [
+          pkgs.dejavu_fonts
+          pkgs.nerd-fonts.comic-shanns-mono
+          pkgs.nerd-fonts.jetbrains-mono
+        ];
+      };
 
       # A full NixOS system beside the slim browser image below: boot.isContainer, the
       # browser and CLI as system packages, nothing else.
