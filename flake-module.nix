@@ -4,12 +4,14 @@
     { pkgs, self', ... }:
     {
       packages.default = pkgs.callPackage ./package.nix { src = inputs.open-browser-use; };
+      packages.open-browser-use = self'.packages.default.open-browser-use;
 
       packages.docker = pkgs.dockerTools.buildImage {
         name = "browser";
         tag = "latest";
         copyToRoot = [
           self'.packages.default
+          self'.packages.open-browser-use
           pkgs.bash
           pkgs.coreutils
           pkgs.dejavu_fonts
