@@ -98,28 +98,22 @@
             fi
             exec "$@"
           '';
-          nsswitch = pkgs.writeTextDir "etc/nsswitch.conf" ''
-            passwd: files
-            group: files
-            shadow: files
-            hosts: files dns
-          '';
         in
         pkgs.dockerTools.buildLayeredImage {
           name = "browser.nix-layered";
           tag = "latest";
-          contents = [
-            nixosSystem.config.system.build.toplevel
-            nsswitch
-          ];
+          contents = [ nixosSystem.config.system.build.toplevel ];
           # Registers the image's store paths, so nix knows what the store already holds.
           includeNixDB = true;
-          # Files in contents are read-only store links, so passwd and group are written here.
+          # The toplevel's etc is a link into the store (read-only, and never activated): the
+          # container gets its own /etc, with passwd and group writable by everyone.
           fakeRootCommands = ''
+            rm -f etc
             mkdir -p tmp etc nix/store nix/var/nix
             chmod 1777 tmp
             printf 'root:x:0:0::/root:${shell}\n' > etc/passwd
             printf 'root:x:0:\n' > etc/group
+            printf 'passwd: files\ngroup: files\nhosts: files dns\n' > etc/nsswitch.conf
             chmod 0666 etc/passwd etc/group
             chmod 1777 nix/store
             chmod -R a+rwX nix/var
@@ -129,6 +123,8 @@
               "PATH=/sw/bin"
               "HOME=/tmp"
               "FONTCONFIG_FILE=${fontsConf}"
+              # No /etc/ssl: nix's downloads use this bundle.
+              "NIX_SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
               # Single-user nix in a container: no build users, no sandbox (Docker blocks the
               # namespaces it needs), flakes on.
               "NIX_CONFIG=experimental-features = nix-command flakes\nsandbox = false\nbuild-users-group ="
