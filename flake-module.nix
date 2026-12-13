@@ -3,15 +3,16 @@
   perSystem =
     { pkgs, self', ... }:
     {
-      packages.default = pkgs.callPackage ./package.nix { src = inputs.open-browser-use; };
-      packages.open-browser-use = self'.packages.default.open-browser-use;
+      packages.browser = pkgs.callPackage ./package.nix { src = inputs.open-browser-use; };
+      packages.open-browser-use = self'.packages.browser.open-browser-use;
+      packages.open-browser-use-cli = self'.packages.browser.open-browser-use-cli;
 
-      packages.docker = pkgs.dockerTools.buildImage {
+      packages.default = pkgs.dockerTools.buildImage {
         name = "browser";
         tag = "latest";
         copyToRoot = [
-          self'.packages.default
-          self'.packages.open-browser-use
+          self'.packages.browser
+          self'.packages.open-browser-use-cli
           pkgs.bash
           pkgs.coreutils
           pkgs.dejavu_fonts
@@ -20,7 +21,7 @@
         extraCommands = "mkdir -m 1777 tmp";
         config = {
           Env = [ "HOME=/tmp" ];
-          Cmd = [ (pkgs.lib.getExe self'.packages.default) ];
+          Cmd = [ (pkgs.lib.getExe self'.packages.browser) ];
         };
       };
     };
@@ -31,6 +32,6 @@
       imports = [ ./hm-module.nix ];
       programs.open-browser-use.package =
         lib.mkDefault
-          self.packages.${pkgs.stdenv.hostPlatform.system}.default.open-browser-use;
+          self.packages.${pkgs.stdenv.hostPlatform.system}.open-browser-use-cli;
     };
 }
