@@ -117,6 +117,9 @@
             chmod 0666 etc/passwd etc/group
             chmod 1777 nix/store
             chmod -R a+rwX nix/var
+            # nix sets permissions on its per-user dirs on every start, which only their owner
+            # can: left out, they are created by whichever uid runs nix first.
+            rm -rf nix/var/nix/profiles/per-user nix/var/nix/gcroots/per-user
           '';
           config = {
             Env = [
