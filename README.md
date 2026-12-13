@@ -18,7 +18,7 @@ docker load < $(nix build github:n-at-han-k/browser.nix --print-out-paths)
 
 ```sh
 # on your Wayland desktop
-docker run -d --name browser \
+docker run -d --name browser --user "$(id -u):$(id -g)" \
   -v $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY:/tmp/$WAYLAND_DISPLAY \
   -e XDG_RUNTIME_DIR=/tmp -e WAYLAND_DISPLAY=$WAYLAND_DISPLAY \
   ghcr.io/n-at-han-k/browser.nix:latest

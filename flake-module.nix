@@ -21,10 +21,12 @@
             extraGroupLines = [ "browser:x:1000:" ];
           })
         ];
+        # The default user is `browser` (1000); `--user <uid>:<gid>` runs it as anyone
+        # else, so the home is writable by every user, like /tmp.
         fakeRootCommands = ''
           mkdir -p home/browser tmp
           chown 1000:1000 home/browser
-          chmod 1777 tmp
+          chmod 1777 home/browser tmp
         '';
         config = {
           User = "browser";
