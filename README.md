@@ -5,6 +5,12 @@ Chromium with the open-browser-use extension and CLI, as a Docker image.
 ## Install
 
 ```sh
+docker pull ghcr.io/n-at-han-k/browser.nix:latest
+```
+
+Or build locally (loads as `browser:latest`):
+
+```sh
 docker load < $(nix build github:n-at-han-k/browser.nix --print-out-paths)
 ```
 
@@ -15,10 +21,10 @@ docker load < $(nix build github:n-at-han-k/browser.nix --print-out-paths)
 docker run -d --name browser \
   -v $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY:/tmp/$WAYLAND_DISPLAY \
   -e XDG_RUNTIME_DIR=/tmp -e WAYLAND_DISPLAY=$WAYLAND_DISPLAY \
-  browser:latest
+  ghcr.io/n-at-han-k/browser.nix:latest
 
 # or headless
-docker run -d --name browser browser:latest --headless=new
+docker run -d --name browser ghcr.io/n-at-han-k/browser.nix:latest --headless=new
 ```
 
 ## Control
