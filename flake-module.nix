@@ -79,10 +79,7 @@
       packages.nixos = pkgs.dockerTools.buildLayeredImage {
         name = "browser.nix-layered";
         tag = "latest";
-        contents = [
-          nixosSystem.config.system.build.toplevel
-          fontsConf
-        ];
+        contents = [ nixosSystem.config.system.build.toplevel ];
         fakeRootCommands = ''
           mkdir -p tmp
           chmod 1777 tmp
