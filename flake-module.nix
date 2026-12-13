@@ -22,6 +22,8 @@
           pkgs.dejavu_fonts
           pkgs.nerd-fonts.comic-shanns-mono
           pkgs.nerd-fonts.jetbrains-mono
+          # Colour emoji: without it every emoji (in pages and in xterm.js) draws as a box.
+          pkgs.noto-fonts-color-emoji
         ];
       };
 
