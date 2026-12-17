@@ -8,6 +8,7 @@
   writeShellApplication,
   writeText,
   chromium,
+  bubblewrap,
   src,
   extensionId ? "bgjoihaepiejlfjinojjfgokghnodnhd",
 }:
@@ -39,7 +40,7 @@ let
 in
 writeShellApplication {
   name = "browser";
-  runtimeInputs = [ chromium ];
+  runtimeInputs = [ chromium bubblewrap ];
   text = ''
     profile="''${BROWSER_PROFILE:-''${XDG_STATE_HOME:-$HOME/.local/state}/browser.nix}"
     mkdir -p "$profile/NativeMessagingHosts" "$profile/External Extensions"
@@ -56,7 +57,29 @@ writeShellApplication {
       *) echo "COLOR_SCHEME must be dark or light, not '$COLOR_SCHEME'" >&2; exit 64 ;;
     esac
 
-    exec chromium --user-data-dir="$profile" "''${scheme[@]}" "$@"
+    chrome=(chromium --user-data-dir="$profile" "''${scheme[@]}" "$@")
+
+    # On a host desktop (NixOS), Chromium reads system policies from /etc that
+    # force-install the user's system extensions into every profile, even
+    # --user-data-dir. Mask those policy dirs in a bwrap namespace when they
+    # exist. In the Docker image they don't (and bwrap can't unshare), so it
+    # runs Chromium directly, like before.
+    shopt -s nullglob
+    policies=(/etc/chromium/policies/managed/*.json /etc/opt/chrome/policies/managed/*.json)
+    if [ "''${#policies[@]}" -gt 0 ] && bwrap --ro-bind / / /bin/sh -c true >/dev/null 2>&1; then
+      bwrap_args=(
+        --ro-bind / /
+        --dev-bind /dev /dev
+        --proc /proc
+        --bind /tmp /tmp
+        --bind /run /run
+        --bind "$profile" "$profile"
+      )
+      [ -d /etc/chromium/policies ] && bwrap_args+=(--tmpfs /etc/chromium/policies)
+      [ -d /etc/opt/chrome/policies ] && bwrap_args+=(--tmpfs /etc/opt/chrome/policies)
+      exec bwrap "''${bwrap_args[@]}" "''${chrome[@]}"
+    fi
+    exec "''${chrome[@]}"
   '';
   passthru = { inherit open-browser-use open-browser-use-cli hostManifest; };
 }
