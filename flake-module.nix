@@ -37,6 +37,7 @@
             environment.systemPackages = [
               self'.packages.browser
               self'.packages.open-browser-use-cli
+              self'.packages.click-to-component
             ];
             system.stateVersion = "26.05";
           }
@@ -44,9 +45,14 @@
       };
     in
     {
-      packages.browser = pkgs.callPackage ./package.nix { src = inputs.open-browser-use; };
+      packages.browser = pkgs.callPackage ./package.nix {
+        src = inputs.open-browser-use;
+        clickToComponent =
+          inputs.click-to-component.packages.${pkgs.stdenv.hostPlatform.system}.extension-unpacked;
+      };
       packages.open-browser-use = self'.packages.browser.open-browser-use;
       packages.open-browser-use-cli = self'.packages.browser.open-browser-use-cli;
+      packages.click-to-component = self'.packages.browser.clickToComponent;
 
       packages.default = pkgs.dockerTools.buildLayeredImage {
         name = "browser";
@@ -54,6 +60,7 @@
         contents = [
           self'.packages.browser
           self'.packages.open-browser-use-cli
+          self'.packages.click-to-component
           pkgs.bash
           pkgs.coreutils
           pkgs.dejavu_fonts

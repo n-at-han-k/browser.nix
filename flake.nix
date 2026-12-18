@@ -8,6 +8,10 @@
       url = "github:ifuryst/open-browser-use/97ca258065fc285991c46a65007d823de2996fd9";
       flake = false;
     };
+    click-to-component = {
+      url = "github:n-at-han-k/click-to-component-chrome-extension";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

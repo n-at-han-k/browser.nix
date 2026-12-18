@@ -2,6 +2,10 @@
 # (External Extensions) and its Go native host registered (NativeMessagingHosts).
 # Chrome starts the host with the extension origin as its argument; it serves the
 # SDK socket in /tmp/open-browser-use.
+#
+# clickToComponent (the unpacked Click to Component extension, if given) is
+# loaded on every launch via --load-extension: hover a React component and jump
+# to its source in the editor.
 {
   lib,
   buildGoModule,
@@ -11,6 +15,7 @@
   bubblewrap,
   src,
   extensionId ? "bgjoihaepiejlfjinojjfgokghnodnhd",
+  clickToComponent ? null,
 }:
 let
   hostName = "com.ifuryst.open_browser_use.extension";
@@ -37,6 +42,9 @@ let
   open-browser-use = writeText "${extensionId}.json" (
     builtins.toJSON { external_update_url = "https://clients2.google.com/service/update2/crx"; }
   );
+
+  loadExtension =
+    lib.optionalString (clickToComponent != null) "--load-extension=${clickToComponent}";
 in
 writeShellApplication {
   name = "browser";
@@ -57,7 +65,7 @@ writeShellApplication {
       *) echo "COLOR_SCHEME must be dark or light, not '$COLOR_SCHEME'" >&2; exit 64 ;;
     esac
 
-    chrome=(chromium --user-data-dir="$profile" "''${scheme[@]}" "$@")
+    chrome=(chromium --user-data-dir="$profile" "''${scheme[@]}" ${loadExtension} "$@")
 
     # On a host desktop (NixOS), Chromium reads system policies from /etc that
     # force-install the user's system extensions into every profile, even
@@ -81,5 +89,6 @@ writeShellApplication {
     fi
     exec "''${chrome[@]}"
   '';
-  passthru = { inherit open-browser-use open-browser-use-cli hostManifest; };
+  passthru = { inherit open-browser-use open-browser-use-cli hostManifest; }
+    // lib.optionalAttrs (clickToComponent != null) { inherit clickToComponent; };
 }
