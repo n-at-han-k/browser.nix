@@ -51,6 +51,7 @@
           inputs.click-to-component.packages.${pkgs.stdenv.hostPlatform.system}.extension-unpacked;
       };
       packages.open-browser-use = self'.packages.browser.open-browser-use;
+      packages.react-devtools = self'.packages.browser.react-devtools;
       packages.open-browser-use-cli = self'.packages.browser.open-browser-use-cli;
       packages.click-to-component = self'.packages.browser.clickToComponent;
 

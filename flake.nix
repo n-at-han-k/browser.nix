@@ -1,5 +1,5 @@
 {
-  description = "Chromium with open-browser-use (Web Store extension + Go native host)";
+  description = "Chromium with open-browser-use (Web Store extension + Go native host) and React Developer Tools";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

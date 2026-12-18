@@ -1,5 +1,6 @@
-# Chromium on its own profile, with open-browser-use installed from the Web Store
-# (External Extensions) and its Go native host registered (NativeMessagingHosts).
+# Chromium on its own profile, with Web Store extensions (open-browser-use and
+# React Developer Tools) installed from the Web Store (External Extensions) and
+# open-browser-use's Go native host registered (NativeMessagingHosts).
 # Chrome starts the host with the extension origin as its argument; it serves the
 # SDK socket in /tmp/open-browser-use.
 #
@@ -15,6 +16,7 @@
   bubblewrap,
   src,
   extensionId ? "bgjoihaepiejlfjinojjfgokghnodnhd",
+  reactDevToolsExtensionId ? "fmkadmapgofadopljbjfkapdkoienihi",
   clickToComponent ? null,
 }:
 let
@@ -39,8 +41,26 @@ let
     }
   );
 
-  open-browser-use = writeText "${extensionId}.json" (
-    builtins.toJSON { external_update_url = "https://clients2.google.com/service/update2/crx"; }
+  externalExtension =
+    id:
+    writeText "${id}.json" (
+      builtins.toJSON { external_update_url = "https://clients2.google.com/service/update2/crx"; }
+    );
+
+  # Web Store extensions, installed via External Extensions: Chromium fetches and
+  # updates each from external_update_url on launch. To add one, give its Web
+  # Store ID here.
+  webStoreExtensionIds = {
+    open-browser-use = extensionId;
+    react-devtools = reactDevToolsExtensionId;
+  };
+
+  webStoreExtensions = lib.mapAttrs (_name: id: externalExtension id) webStoreExtensionIds;
+
+  linkExternalExtensions = lib.concatStringsSep "\n    " (
+    lib.mapAttrsToList (
+      name: ext: ''ln -sfn ${ext} "$profile/External Extensions/${webStoreExtensionIds.${name}}.json"''
+    ) webStoreExtensions
   );
 
   loadExtension =
@@ -53,7 +73,7 @@ writeShellApplication {
     profile="''${BROWSER_PROFILE:-''${XDG_STATE_HOME:-$HOME/.local/state}/browser.nix}"
     mkdir -p "$profile/NativeMessagingHosts" "$profile/External Extensions"
     ln -sfn ${hostManifest} "$profile/NativeMessagingHosts/${hostName}.json"
-    ln -sfn ${open-browser-use} "$profile/External Extensions/${extensionId}.json"
+    ${linkExternalExtensions}
 
     # COLOR_SCHEME=dark (default) or light: the browser's own UI and what pages see
     # as prefers-color-scheme. Light is Chromium's default when it has no desktop
@@ -89,6 +109,9 @@ writeShellApplication {
     fi
     exec "''${chrome[@]}"
   '';
-  passthru = { inherit open-browser-use open-browser-use-cli hostManifest; }
-    // lib.optionalAttrs (clickToComponent != null) { inherit clickToComponent; };
+  passthru = {
+    inherit open-browser-use-cli hostManifest;
+    inherit (webStoreExtensions) open-browser-use react-devtools;
+  }
+  // lib.optionalAttrs (clickToComponent != null) { inherit clickToComponent; };
 }

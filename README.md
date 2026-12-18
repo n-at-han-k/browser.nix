@@ -1,6 +1,7 @@
 # browser.nix
 
-Chromium with the open-browser-use extension and CLI, as a Docker image.
+Chromium with the open-browser-use extension and CLI and the React Developer Tools
+extension, as a Docker image.
 
 ## Install
 
